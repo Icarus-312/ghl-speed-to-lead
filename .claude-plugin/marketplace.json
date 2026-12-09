@@ -1,0 +1,17 @@
+{
+  "name": "ghl-speed-to-lead",
+  "owner": {
+    "name": "Icarus Solutions"
+  },
+  "metadata": {
+    "description": "Setter speed-to-lead audit for GoHighLevel opt-in call funnels."
+  },
+  "plugins": [
+    {
+      "name": "ghl-speed-to-lead",
+      "source": "./",
+      "description": "Setter speed-to-lead audit for GoHighLevel: was each new lead called, and how many minutes after opting in.",
+      "version": "1.0.0"
+    }
+  ]
+}

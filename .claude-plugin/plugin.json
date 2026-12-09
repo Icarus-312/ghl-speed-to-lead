@@ -1,0 +1,10 @@
+{
+  "name": "ghl-speed-to-lead",
+  "version": "1.0.0",
+  "description": "Setter speed-to-lead audit for GoHighLevel: was each new lead called, and how many minutes after opting in.",
+  "author": { "name": "Icarus Solutions" },
+  "homepage": "https://github.com/Icarus-312/ghl-speed-to-lead",
+  "repository": "https://github.com/Icarus-312/ghl-speed-to-lead",
+  "license": "MIT",
+  "keywords": ["gohighlevel", "ghl", "speed-to-lead", "sales", "setters"]
+}

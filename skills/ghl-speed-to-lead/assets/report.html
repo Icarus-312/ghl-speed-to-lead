@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="Speed-to-lead report for a sales pipeline. Shows how many minutes setters took to place the first outbound call after each new lead opted in, with KPI tiles and a per-lead table marking each lead called yes or no. Similar to a call center response-time scorecard.">
+<style>
+  :root { color-scheme:light dark; --bg:light-dark(#fafaf9,#0c0a09); --card:light-dark(#fff,#1c1917);
+          --ink:light-dark(#1c1917,#f5f5f4); --mute:light-dark(#78716c,#a8a29e); --line:light-dark(#e7e5e4,#292524);
+          --good:light-dark(#15803d,#4ade80); --bad:light-dark(#b91c1c,#f87171); --warn:light-dark(#b45309,#fbbf24); }
+  :root[data-theme=light] { color-scheme:light; } :root[data-theme=dark] { color-scheme:dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1040px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:17px; margin:36px 0 10px; }
+  .sub { color:var(--mute); margin:0 0 24px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .kpi.hero { grid-column:1/-1; }
+  .kpi.hero .v { font-size:clamp(44px,9vw,64px); line-height:1.05; }
+  .kpi.hero .l { font-size:15px; }
+  .kpi .v { font-size:30px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .kpi .l { color:var(--mute); font-size:13px; }
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:12px; color:var(--mute); font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  tr:last-child td { border-bottom:0; }
+  .num { text-align:right; }
+  .good { color:var(--good); font-weight:600; }
+  .bad { color:var(--bad); font-weight:600; }
+  .warn { color:var(--warn); }
+  .filter { margin:0 0 10px; color:var(--mute); font-size:14px; }
+  .note { color:var(--mute); font-size:13px; margin-top:28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Every lead</h2>
+  <label class="filter"><input type="checkbox" id="hideAH"> Hide after-hours leads</label>
+  <div class="tablewrap"><table id="leads"></table></div>
+
+  <p class="note">Clock starts when the opportunity is created and stops at the first outbound call a team member placed from the CRM, answered or not, including dialer and workflow call steps. Texts and calls with no team member attached do not count. Calls made outside the CRM (cell phone, outside dialer) are invisible here and show as not called. After hours = before 9 AM, after 7 PM, or weekend in the report time zone; the clock still runs.</p>
+</main>
+<script>
+const D = /*DATA*/null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtMin = m => m == null ? "–" : m < 60 ? `${m} min` : m < 1440 ? `${(m/60).toFixed(1)} hr` : `${(m/1440).toFixed(1)} days`;
+const fmtTs = t => t ? new Date(t).toLocaleString("en-US", {timeZone: D.tz, month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : "–";
+const T = D.summary.target_min;
+
+document.getElementById("title").textContent = `Speed to Lead: ${D.pipeline}`;
+document.getElementById("sub").textContent = `Last ${D.days} days · target ${T} min · generated ${D.generated}`;
+
+const s = D.summary;
+document.getElementById("kpis").innerHTML = [
+  [`${s.on_time_pct}%`, `Called within ${T} min: ${s.on_time} of ${s.leads} leads`, s.on_time_pct >= 80 ? "good" : "bad", "hero"],
+  [`${s.never_pct}%`, `Never called: ${s.never} of ${s.leads} leads`, s.never ? "bad" : "good"],
+  [fmtMin(s.median_min), `Median time to first call (the ${s.leads - s.never} leads that got one)`, s.median_min != null && s.median_min <= T ? "good" : "bad"],
+].map(([v, l, c, h]) => `<div class="kpi ${h || ""}"><div class="v ${c || ""}">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+
+function drawLeads() {
+  const hide = document.getElementById("hideAH").checked;
+  document.getElementById("leads").innerHTML =
+    `<tr><th>Lead</th><th>Called?</th><th>Opted in</th><th>First call</th><th class="num">Time to call</th><th></th></tr>` +
+    D.leads.filter(r => !(hide && r.after_hours)).map(r => `<tr>
+      <td>${esc(r.name)}</td><td class="${r.called ? "good" : "bad"}">${r.called ? "Yes" : "No"}</td><td>${fmtTs(r.created)}</td>
+      <td>${r.called ? fmtTs(r.first_dial) : "–"}</td>
+      <td class="num ${r.on_time ? "good" : "bad"}">${r.called ? fmtMin(r.minutes) : "–"}</td><td class="warn">${r.after_hours ? "after hours" : ""}</td></tr>`).join("");
+}
+document.getElementById("hideAH").addEventListener("change", drawLeads);
+drawLeads();
+</script>
+</body>
+</html>
